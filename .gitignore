@@ -1,0 +1,25 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*.before-*
+*.bak
+*.log
+.env
+.env.*
+!.env.example
+routing.json
+receipt.json
+config.toml
+auth.json
+astra-flash-install-backups/
+dist/
+.local/
+.venv/
+
+# Local agent context (never committed)
+.agents/sessions/
+.agents/memory.md
+.crack/
+
+# Development dependencies and private capture data
+node_modules/

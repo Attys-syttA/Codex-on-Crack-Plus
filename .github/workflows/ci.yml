@@ -1,0 +1,127 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Verify ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, windows-2025]
+    steps:
+      - name: Configure Git for the clean checkout
+        shell: bash
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.symlinks true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.2'
+          cache: npm
+          cache-dependency-path: panel/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12.10'
+      - name: Record toolchain and verify checkout
+        shell: bash
+        run: |
+          printf 'Image: %s %s\n' "${ImageOS:-unknown}" "${ImageVersion:-unknown}"
+          node -p 'JSON.stringify({node:process.version,zlib:process.versions.zlib})'
+          npm --version
+          python --version
+          git --version
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Install locked panel dependencies and test tools
+        shell: bash
+        run: |
+          npm ci --prefix panel --ignore-scripts --no-audit --no-fund
+          python .github/ci/tools.py gitleaks codex
+      - name: Test Node, committed panel bundle, and native links
+        id: node-tests
+        run: node .github/ci/node-test.mjs
+      - name: Scan structured Node failure diagnostics
+        id: diagnostics-scan
+        if: ${{ failure() && steps.node-tests.outcome == 'failure' }}
+        shell: bash
+        run: |
+          config="$(mktemp "$RUNNER_TEMP/coc-diagnostics.XXXXXXXX")"
+          printf '[extend]\nuseDefault = true\n' > "$config"
+          touch "$config.ignore"
+          test -f "$RUNNER_TEMP/coc-node-diagnostics/full.json"
+          if ! "$COC_TEST_GITLEAKS" dir "$RUNNER_TEMP/coc-node-diagnostics" --config "$config" --gitleaks-ignore-path "$config.ignore" --ignore-gitleaks-allow --redact=100 --no-banner >/dev/null 2>&1; then
+            echo 'The Node diagnostic report did not pass the secret scan.'
+            exit 1
+          fi
+          sha256sum "$RUNNER_TEMP/coc-node-diagnostics/full.json" | cut -d ' ' -f 1
+      - name: Save structured Node failure diagnostics
+        if: ${{ failure() && steps.diagnostics-scan.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: node-failure-${{ matrix.runner }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/coc-node-diagnostics/full.json
+          retention-days: 3
+          if-no-files-found: error
+      - name: Test Python legacy and verify its inventory
+        shell: bash
+        run: |
+          python -B -m unittest discover -s legacy/astra-flash-orchestrator/tests
+          python -B legacy/astra-flash-orchestrator/scripts/release.py --check
+      - name: Validate manifest and both installation archives
+        shell: bash
+        run: |
+          npm run release:check
+          npm run pack
+          node scripts/release.mjs --archive
+          python .github/ci/package-check.py
+          git diff --exit-code HEAD --quiet
+          test -z "$(git status --porcelain --untracked-files=normal)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-${{ matrix.runner }}
+          path: ${{ runner.temp }}/coc-package.json
+          retention-days: 7
+          if-no-files-found: error
+
+  security:
+    uses: ./.github/workflows/security.yml
+
+  gate:
+    name: CI gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: [verify, security]
+    if: ${{ always() }}
+    permissions: {}
+    steps:
+      - name: Require all mandatory jobs
+        env:
+          VERIFY: ${{ needs.verify.result }}
+          SECURITY: ${{ needs.security.result }}
+        run: |
+          test "$VERIFY" = success
+          test "$SECURITY" = success
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: package-*
+          path: evidence
+      - name: Compare Windows and Ubuntu archives
+        run: |
+          cmp evidence/package-ubuntu-24.04/coc-package.json evidence/package-windows-2025/coc-package.json
+          cat evidence/package-ubuntu-24.04/coc-package.json

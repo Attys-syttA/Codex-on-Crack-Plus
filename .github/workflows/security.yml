@@ -1,0 +1,44 @@
+name: Repository security
+on:
+  workflow_call:
+  schedule:
+    - cron: '29 4 * * 2'
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Repository security scan
+    # Keep the weekly check off the private Plus staging repository.
+    if: ${{ github.event_name != 'schedule' || !github.event.repository.private || github.event.repository.name != 'Codex-on-Crack-Plus' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: ${{ github.event_name != 'pull_request' && 1 || 0 }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12.10'
+      - name: Install verified Gitleaks and actionlint
+        run: python .github/ci/tools.py gitleaks actionlint
+      - name: Check GitHub Actions syntax
+        run: |
+          "$COC_ACTIONLINT" -no-color
+          if test -f .github/ci/plus/public-security.yml; then
+            "$COC_ACTIONLINT" -no-color .github/ci/plus/public-security.yml
+          fi
+      - name: Scan the checkout and all PR commits
+        env:
+          CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node .github/ci/security.mjs
+      - name: Audit locked panel dependencies
+        run: node .github/ci/npm-audit.mjs
