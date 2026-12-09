@@ -70,8 +70,16 @@ iframe with a synthetic host, and passed 14 targeted MCP and host-protocol
 tests. In the local comparison, panel timing differences were within
 experimental variability. The isolated check of a warmed SDK response
 schema took roughly 0.3 microseconds more per response with JIT disabled.
-The release candidate's hosted CodeQL scan and a test in the actual
-Codex host are pending.
+
+Hosted CodeQL retained the same static finding and all four data-flow
+traces. The maintainers closed it as mitigated after comparing that
+result with the controlled audit. See [CodeQL alert #1](https://github.com/Attys-syttA/Codex-on-Crack-Plus/security/code-scanning/1).
+
+The identical JIT-disabled UI bundle opened in Codex mode in the Windows
+ChatGPT desktop app (26.1201.5006.0), connected to the local MCP server,
+rendered observed session data, and refreshed while reading session history.
+The desktop check exercised functionality. Dynamic function calls were
+counted in the controlled test described above.
 
 This setting covers the browser-based MCP panel's automatic Zod
 code-generation path. It leaves server-side validation and the

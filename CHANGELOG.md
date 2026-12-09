@@ -12,6 +12,8 @@
   object URLs and preserves literal text in the embedded recording.
 - The MCP resource test parses the HTML document to check that the panel
   is self-contained.
+- The panel and viewer read individual session-log records up to 15 MiB.
+  Larger records are skipped and reading resumes at the next record.
 
 ## Unreleased: Windows private storage
 

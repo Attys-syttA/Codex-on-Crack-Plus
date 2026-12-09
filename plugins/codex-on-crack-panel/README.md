@@ -28,7 +28,7 @@ repository marketplace and only runs if you add it.
 | Surface | How to open it | Verified behavior and limits |
 | --- | --- | --- |
 | Localhost in a browser | Start `serve` and open the full local URL it prints, or use the optional Windows shortcut. | Targeted Chrome checks cover the browser interface and local session controls. |
-| Codex desktop app | Select **Codex on Crack** if it appears in the sidebar. Otherwise use the browser flow. | MCP App protocol verified. Native opening of this release is unverified. |
+| Codex in the ChatGPT desktop app | Open the installed **Codex on Crack** panel from the plugin page or an available sidebar entry. Use the browser flow if the client exposes neither entry. | Panel 0.6.1 opened natively on Windows in build `26.1201.5006.0`, connected to the MCP server, rendered session data, and refreshed while reading session history. The embedded panel uses the host theme. |
 | Codex extension for VS Code | Use the localhost browser flow. | The direct panel route is unavailable in the inspected Windows extension build `26.51201.41126`. Other VS Code builds were not verified. |
 
 The [MCP App deep-link format](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#deep-links)
