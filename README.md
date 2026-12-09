@@ -75,9 +75,10 @@ different served model, API route, retry, or fallback. See the
 On Windows, open the optional dashboard from its
 [desktop shortcut](INSTALL-IN-CODEX.md#optional-windows-dashboard-shortcut).
 You can also open the panel at its localhost address. The browser dashboard
-has been verified in Chrome on Windows. The MCP App protocol has been tested. See the
+has been verified in Chrome on Windows. Panel 0.6.1 also opened and refreshed
+in Codex mode in the Windows ChatGPT desktop app. See the
 [host support table](plugins/codex-on-crack-panel/README.md#opening-the-panel)
-for the native desktop and VS Code limits.
+for the tested versions and available entry points.
 
 Starting with Core 2.2.8 and Panel 0.6.1, the browser-based MCP panel
 automatically disables Zod's runtime code generation as a security

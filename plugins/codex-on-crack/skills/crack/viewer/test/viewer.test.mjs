@@ -2,6 +2,27 @@ import test from 'node:test';import assert from 'node:assert/strict';import fs f
 import {Adapter,selectEvents} from '../src/adapter.mjs';import {Tail} from '../src/tail.mjs';import {reduceEvents,validateEvent} from '../src/model.mjs';
 const at='2026-09-28T12:00:00Z';const record=(type,payload,timestamp=at)=>({type,payload,timestamp});
 const meta=(id,parent)=>record('session_meta',{id,source:parent?{subagent:{thread_spawn:{parent_thread_id:parent}}}:'cli'});
+
+test('tail enforces a 15 MiB record limit and reads the following record', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'viewer-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'log.jsonl');
+  const limit = 15 * 1024 * 1024;
+  // Trailing JSON whitespace pads the record without changing its parsed event.
+  const row = (event, size) => `${JSON.stringify(event).padEnd(size)}\n`;
+  await fs.writeFile(file, JSON.stringify(meta('root')) + '\n');
+  await fs.appendFile(file, row(record('turn_context', { model: 'at-limit' }), limit));
+  await fs.appendFile(file, row(record('turn_context', { model: 'over-limit' }), limit + 1));
+  await fs.appendFile(file, JSON.stringify(record('event_msg', { type: 'task_started' })) + '\n');
+
+  const tail = new Tail(file, 0, false);
+  do { await tail.poll(); } while (tail.status === 'Loading');
+  assert.equal(tail.status, 'Watching');
+  assert.equal(tail.adapter.errors, 1);
+  const [session] = reduceEvents(tail.adapter.events);
+  assert.equal(session.model, 'at-limit');
+  assert.equal(session.status, 'Working');
+});
 function adapter(id,parent){const a=new Adapter({source:id});a.ingest(meta(id,parent),1);return a}
 test('root and descendants included, unrelated files excluded',()=>{const root=adapter('root'),child=adapter('child','root'),other=adapter('other');assert.deepEqual(new Set(selectEvents([root,child,other],'root').map(e=>e.agentId)),new Set(['root','child']))});
 test('completion is returned without assuming a review; next turn restarts',()=>{const a=adapter('child','root');a.ingest(record('event_msg',{type:'task_complete'}),2);assert.equal(reduceEvents(a.events)[0].status,'Returned');a.ingest(record('event_msg',{type:'task_started'}),3);assert.equal(reduceEvents(a.events)[0].status,'Working')});
