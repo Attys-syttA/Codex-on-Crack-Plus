@@ -82,8 +82,14 @@ for (const [label, entry] of [['source', path.join(DEV_ROOT, 'src/cli.mjs')], ['
     assert.equal(content.mimeType, RESOURCE_MIME_TYPE);
     OpenAIUiResourceMetadataSchema.parse(content._meta['openai/ui']);
     assert.match(content.text, /^<!doctype html>/);
-    assert.match(content.text, /<script>/);
-    assert.doesNotMatch(content.text, /<script[^>]+src=|<link[^>]+href=/, 'the app is one self-contained document');
+    const { JSDOM } = await import('jsdom');
+    const { window } = new JSDOM(content.text);
+    try {
+      assert.ok(window.document.querySelector('script:not([src])')?.textContent.trim(), 'the app includes an inline bundle');
+      assert.equal(window.document.querySelector('script[src], link[href]'), null, 'the app is one self-contained document');
+    } finally {
+      window.close();
+    }
 
     const opened = await client.callTool({ name: 'crack_panel', arguments: {} });
     assert.equal(opened.isError, undefined);

@@ -31,9 +31,10 @@ test('capture preserves frames, changed evidence and events without launching or
 
 test('default export removes free text, paths, images and checkpoint payloads; detailed export is opt-in',async t=>{
  const {demo,config,dir}=fixture(t);const secret='PRIVATE PROJECT SECRET';
+ const checkpointLabel="Literal $& and $' in <notes> & references";
  const doc=JSON.parse(fs.readFileSync(config));doc.runs[0].label=secret;fs.writeFileSync(config,JSON.stringify(doc));
  const r=createRecording({out:dir,configPath:config});await r.sample();r.finish();
- const note=path.join(demo.root,'note.json');fs.writeFileSync(note,JSON.stringify({kind:'allowance',label:secret,provider:'Codex',plan:'20x',usedPercent:42,concurrentSessions:'unknown'}));addCheckpoint(dir,note);
+ const note=path.join(demo.root,'note.json');fs.writeFileSync(note,JSON.stringify({kind:'allowance',label:checkpointLabel,provider:'Codex',plan:'20x',usedPercent:42,concurrentSessions:'unknown'}));addCheckpoint(dir,note);
  const dest=path.join(demo.root,'share');exportRecording({recording:dir,out:dest});
  const payload=fs.readFileSync(path.join(dest,'recording.json'),'utf8');
  assert.ok(!payload.includes(secret));assert.ok(!payload.includes(demo.root));assert.deepEqual(JSON.parse(payload).images,{});
@@ -41,6 +42,13 @@ test('default export removes free text, paths, images and checkpoint payloads; d
  const detail=path.join(demo.root,'private');exportRecording({recording:dir,out:detail,details:true,images:true});
  const full=JSON.parse(fs.readFileSync(path.join(detail,'recording.json')));
  assert.ok(JSON.stringify(full).includes(secret));assert.ok(Object.keys(full.images).length>0);assert.equal(full.checkpoints[0].usedPercent,42);
+ const html=fs.readFileSync(path.join(detail,'index.html'),'utf8');
+ const marker='<script type="application/json" id="recording-data">';
+ const markerIndex=html.indexOf(marker);
+ assert.notEqual(markerIndex,-1);
+ const start=markerIndex+marker.length;
+ assert.deepEqual(JSON.parse(html.slice(start,html.indexOf('</script>',start))),full);
+ assert.equal(full.checkpoints[0].label,checkpointLabel);
  assert.throws(()=>exportRecording({recording:dir,out:dest}),/EEXIST/);
 });
 

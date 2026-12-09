@@ -5,9 +5,12 @@ let index=0,timer=null,mode='panel';
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const panel=mountPanel($('app'),{kind:'replay',artifact:async(_id,_side,hash)=>{
- const image=data.images[hash];if(!image)throw Error('Image not included in this export');
- if(!/^image\/(png|jpeg|webp|gif)$/.test(image.type))throw Error('Unsupported image');
- return `data:${image.type};base64,${image.base64}`;
+ const image=Object.hasOwn(data.images,hash)?data.images[hash]:null;
+ if(!image)throw Error('Image not included in this export');
+ if(!['image/png','image/jpeg','image/webp','image/gif'].includes(image.type))throw Error('Unsupported image');
+ if(typeof image.base64!=='string')throw Error('Invalid image data');
+ const bytes=Uint8Array.from(atob(image.base64),c=>c.charCodeAt(0));
+ return URL.createObjectURL(new Blob([bytes],{type:image.type}));
 }});
 function stop(){clearTimeout(timer);timer=null;$('play').textContent='Play';}
 function draw(){

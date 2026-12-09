@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.2.8+codex.20261209 · 2026-12-09
+
+- Panel 0.6.1 disables automatic Zod runtime code generation before
+  the browser MCP SDK initializes its schemas. This defense-in-depth
+  setting applies automatically. In controlled tests, the panel retained
+  the tested functionality and timing differences were within experimental
+  variability. The bundled compiler can still appear in static scans.
+  See the [security notes](SECURITY.md#zod-runtime-code-generation-jit).
+- The offline replay renders recorded raster images from browser-created
+  object URLs and preserves literal text in the embedded recording.
+- The MCP resource test parses the HTML document to check that the panel
+  is self-contained.
+
 ## Unreleased: Windows private storage
 
 - Load the built-in PowerShell Utility and Management modules explicitly to

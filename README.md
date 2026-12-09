@@ -13,8 +13,8 @@ The [MIT license and copyright notice](LICENSE) from the original project
 are preserved. CoC+ is maintained separately from upstream. See the
 [source inventory](#sources-and-attribution).
 
-This source tree contains Core `2.2.7+codex.20261208` and optional Panel
-`0.6.0`.
+This source tree contains Core `2.2.8+codex.20261209` and optional Panel
+`0.6.1`.
 
 > Run subagents through Opus 5.5.
 
@@ -78,6 +78,12 @@ You can also open the panel at its localhost address. The browser dashboard
 has been verified in Chrome on Windows. The MCP App protocol has been tested. See the
 [host support table](plugins/codex-on-crack-panel/README.md#opening-the-panel)
 for the native desktop and VS Code limits.
+
+Starting with Core 2.2.8 and Panel 0.6.1, the browser-based MCP panel
+automatically disables Zod's runtime code generation as a security
+precaution. This requires no setup. Offline replay also uses
+browser-created URLs for recorded images and preserves the text in the
+embedded recording. See the [security notes](SECURITY.md#zod-runtime-code-generation-jit).
 
 The browser dashboard offers English and Hungarian. On first open, a
 Hungarian browser uses Hungarian and other browsers use English. The **EN**

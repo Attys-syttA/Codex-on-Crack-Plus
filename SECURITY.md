@@ -44,6 +44,53 @@ a chat message only after you confirm the exact text. Its host settings are view
 preferences stored in its own state directory. See its
 [README](plugins/codex-on-crack-panel/README.md#security-model).
 
+### Zod runtime code generation (JIT)
+
+Starting with CoC+ Core 2.2.8 and Panel 0.6.1, the browser-based MCP panel
+disables automatic Zod runtime code generation before the SDK initializes
+its validation schemas. This is a defense-in-depth measure. It is
+enabled automatically and requires no user configuration.
+
+The browser bundle retains the Zod compiler as part of the SDK dependency
+bundle. The early setting selects the interpreter for the automatic
+object-schema validation path while preserving the SDK and its schema
+APIs. A static CodeQL scan may still flag the bundled code-generation
+implementation because it remains present in the shipped JavaScript.
+
+The reviewed MCP paths use fixed SDK or application schemas. Incoming
+messages and tool results supply values that those schemas validate.
+The review did not establish an exploitable CoC+ vulnerability through
+those paths.
+
+In a controlled test with a synthetic MCP host, the original bundle
+and a same-source control without the early setting each made 15
+dynamic function calls during initialization and refresh. The updated
+bundle made zero. It also connected and refreshed in a sandboxed Chrome
+iframe with a synthetic host, and passed 14 targeted MCP and host-protocol
+tests. In the local comparison, panel timing differences were within
+experimental variability. The isolated check of a warmed SDK response
+schema took roughly 0.3 microseconds more per response with JIT disabled.
+The release candidate's hosted CodeQL scan and a test in the actual
+Codex host are pending.
+
+This setting covers the browser-based MCP panel's automatic Zod
+code-generation path. It leaves server-side validation and the
+separate localhost and replay entry points unchanged. It neither
+restricts general JavaScript execution nor establishes protection
+against unrelated vulnerabilities.
+
+### Offline replay and MCP resource validation
+
+Core 2.2.8 and Panel 0.6.1 decode recorded raster images and display them
+through browser-created object URLs in offline replay. The exporter
+embeds recording JSON literally, preserving text in the recording.
+The offline image display was verified in Chrome.
+
+The MCP test suite uses a DOM parser to check that the shipped HTML
+resource contains its inline bundle and has no script or link elements
+with external references. This assertion checks the packaged document
+during testing.
+
 ## Static setup boundaries
 
 - Setup, doctor, selection, and local trial recording do not call models. The

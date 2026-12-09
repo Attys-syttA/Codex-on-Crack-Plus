@@ -3,6 +3,7 @@
 // host, which forwards tool calls). Bundled with esbuild into app.html.
 // Host features (theme, display mode, deep links, model context, messages)
 // are wired in host.mjs from what the host advertises.
+import './zod-jitless.mjs';
 import { App } from '@modelcontextprotocol/ext-apps';
 import { OpenAIExtensions } from '@openai/mcp-extensions/app';
 import panelPackage from '../../package.json' with { type: 'json' };

@@ -157,7 +157,7 @@ export function exportRecording({recording,out,details=false,images=false,templa
   const payload=JSON.stringify(data).replaceAll('<','\\u003c').replaceAll('&','\\u0026');
   const dest=path.resolve(out);fs.mkdirSync(dest,{mode:0o700});root(dest);
   ensurePrivateDir(dest, {create:false});
-  fs.writeFileSync(path.join(dest,'index.html'),html.replace('<!--RECORDING_DATA-->',payload),{mode:0o600,flag:'wx'});
+  fs.writeFileSync(path.join(dest,'index.html'),html.replace('<!--RECORDING_DATA-->',()=>payload),{mode:0o600,flag:'wx'});
   fs.writeFileSync(path.join(dest,'recording.json'),json(data),{mode:0o600,flag:'wx'});
   fs.writeFileSync(path.join(dest,'README.txt'),`Offline build replay. Open index.html. No server or model account is needed.\n${COVERAGE}\n${details||images?'Contains opted-in private text or images. Review every frame before publishing.':'Default export replaces free text and omits images and checkpoint payloads. Inspect before publishing.'}\n`,{mode:0o600,flag:'wx'});
   return {out:dest,frames:frames.length,events:events.length,details,images,coverage:COVERAGE};
